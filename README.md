@@ -30,3 +30,33 @@ Repo này không chứa dữ liệu nào. Trang lấy dữ liệu qua `apps-scri
 6. Dán link đó vào `index.html`, thay cho `__API_URL__`.
 
 Khi sửa `Code.gs` sau này, vào **Triển khai → Quản lý triển khai → Sửa**, rồi chọn phiên bản mới để giữ nguyên link cũ.
+
+## Cho giáo viên khác dùng
+
+Có hai cách, tuỳ giáo viên đó dùng chung sổ hay có lớp riêng.
+
+### Cách 1: Dùng chung sổ này, mỗi người một PIN
+
+Trong Apps Script, vào **Cài đặt dự án → Thuộc tính tập lệnh**, sửa giá trị `PIN` thành nhiều mã ngăn bằng dấu phẩy, ví dụ `6789,2468`. Gửi cho giáo viên kia link trang và mã của họ. Muốn thu hồi quyền thì xoá mã đó đi.
+
+### Cách 2: Giáo viên khác có Sheets và lớp riêng
+
+Không cần sao chép trang web. Cùng một trang này đọc được Sheets của người khác qua link riêng.
+
+1. Giáo viên đó mở file Google Sheets của mình. Mỗi lớp nằm ở một tab, có một cột họ tên và một cột số sticker.
+2. Vào **Tiện ích mở rộng → Apps Script**, dán toàn bộ `apps-script/Code.gs`.
+3. Sửa `TITLE` và `CLASSES` ở đầu file cho đúng tên lớp, tên tab và cột của mình. Ví dụ:
+   ```js
+   const TITLE = 'Sổ sticker cô Lan';
+   const CLASSES = [
+     { id: 'l1a', name: 'Lớp 1A', tab: '1A', nameCol: 'B', stickerCol: 'C', from: 2 },
+   ];
+   ```
+4. Đặt thuộc tính `PIN` và triển khai giống mục "Cài đặt Apps Script" ở trên, rồi chép link `/exec`.
+5. Link dùng và chia sẻ là:
+   ```
+   https://phuongg116633.github.io/stickercheck/?api=LINK_EXEC
+   ```
+   Thay `LINK_EXEC` bằng link `/exec` vừa chép. Mỗi link nhớ PIN riêng, không lẫn với sổ của người khác.
+
+File Sheets của mỗi người vẫn ở chế độ riêng tư. Trang chỉ đọc được họ tên, số sticker và lượt quay.

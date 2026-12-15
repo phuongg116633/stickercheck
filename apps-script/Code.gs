@@ -2,8 +2,15 @@
  * Sổ sticker và quay thưởng: API đọc/ghi cho trang web.
  * Dán vào file Google Sheets "Danh sách lớp" (Tiện ích mở rộng → Apps Script).
  * Mã PIN đặt ở Cài đặt dự án → Thuộc tính tập lệnh, tên thuộc tính: PIN.
- * Trang web chỉ nhận tên học sinh (cột D), số sticker (cột E) và lượt quay.
+ * Nhiều giáo viên cùng dùng thì mỗi người một PIN, ngăn bằng dấu phẩy: 6789,2468
+ * Trang web chỉ nhận tên học sinh, số sticker và lượt quay.
+ *
+ * GIÁO VIÊN KHÁC DÙNG CHO SHEETS CỦA MÌNH: chỉ cần sửa TITLE và CLASSES bên dưới.
+ *   id: mã ngắn, không dấu, không trùng;  name: tên lớp hiện trên trang;  tab: tên tab trong Sheets (gõ đúng từng chữ)
+ *   nameCol / stickerCol: cột họ tên / cột số sticker (mặc định D và E)
+ *   from: dòng có học sinh đầu tiên (mặc định 3)
  */
+const TITLE = 'Sổ sticker & quay thưởng';
 const CLASSES = [
   { id: 'lop2',  name: 'Lớp 2',   tab: 'L2 - 2019' },
   { id: 'lop3',  name: 'Lớp 3',   tab: 'L3 - 2018' },
@@ -34,13 +41,15 @@ function tab_(name, head) {
 function students_(c) {
   const sh = ss_().getSheetByName(c.tab);
   if (!sh) return [];
-  const seen = {}, rows = [];
-  sh.getRange('D3:E300').getDisplayValues().forEach(v => {
+  const seen = {}, rows = [], from = c.from || 3;
+  const col = l => sh.getRange(from, sh.getRange((l || 'A') + '1').getColumn(), 300, 1).getDisplayValues();
+  const names = col(c.nameCol || 'D'), nums = col(c.stickerCol || 'E');
+  names.forEach((v, i) => {
     const name = String(v[0]).trim();
     if (!name) return;
     const k = norm_(name);
     seen[k] = (seen[k] || 0) + 1;
-    const n = parseInt(String(v[1]).replace(/[^\d-]/g, ''), 10);
+    const n = parseInt(String(nums[i][0]).replace(/[^\d-]/g, ''), 10);
     rows.push({ key: k + '#' + seen[k], name: name, n: isNaN(n) ? 0 : Math.max(0, n) });
   });
   return rows;
@@ -75,6 +84,7 @@ function doGet() {
     const hid = hidden_();
     return out_({
       ok: true,
+      title: TITLE,
       classes: CLASSES.map(c => ({ id: c.id, name: c.name, students: students_(c),
         hidden: hid.filter(h => h.cls === c.id).map(h => h.key) })),
       spins: spins_().map(s => ({ cls: s.cls, key: s.key, n: s.n, date: s.date, prize: s.prize, at: s.at })),
@@ -89,9 +99,10 @@ function checkPin_(pin) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('fails') || 0);
   if (fails >= 5) throw new Error('Nhập sai PIN quá 5 lần. Thử lại sau 10 phút.');
-  const real = PropertiesService.getScriptProperties().getProperty('PIN');
-  if (!real) throw new Error('Chưa đặt mã PIN trong Apps Script (Cài đặt dự án → Thuộc tính tập lệnh → PIN).');
-  if (String(pin || '') !== String(real)) {
+  const real = String(PropertiesService.getScriptProperties().getProperty('PIN') || '')
+    .split(',').map(x => x.trim()).filter(Boolean);
+  if (!real.length) throw new Error('Chưa đặt mã PIN trong Apps Script (Cài đặt dự án → Thuộc tính tập lệnh → PIN).');
+  if (!real.includes(String(pin || '').trim())) {
     cache.put('fails', String(fails + 1), 600);
     throw new Error('Sai mã PIN.');
   }
