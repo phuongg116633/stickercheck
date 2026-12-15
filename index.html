@@ -59,6 +59,17 @@ main{padding:12px 0 calc(40px + env(safe-area-inset-bottom))}
 .num small{display:block;font-size:10px;color:var(--mute);margin-top:1px}
 .who{flex:1}
 .who h3{font-size:19px;overflow-wrap:anywhere}
+.nm{all:unset;cursor:pointer;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:4px}
+.nm:hover,.nm:focus-visible{color:var(--red)}
+.nm:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px}
+#hStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+#hStats div{background:color-mix(in srgb,var(--mute) 10%,transparent);border-radius:12px;padding:8px;text-align:center}
+#hStats b{display:block;font-size:22px}
+#hStats small{font-size:12px;color:var(--mute)}
+#hList{list-style:none;margin:8px 0 0;padding:0;max-height:46vh;overflow:auto}
+#hList li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid color-mix(in srgb,var(--mute) 18%,transparent);font-size:15px}
+#hList li em{font-style:normal;color:var(--mute);text-align:right}
+#hList li.wt{color:var(--red);font-weight:600}
 .who p{margin:2px 0 0;font-size:13px;color:var(--mute)}
 .x{background:none;color:var(--mute);min-height:36px;padding:0 6px;font-size:13px;font-weight:400}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
@@ -74,6 +85,11 @@ details.past summary::before{content:"▸";transition:transform .15s}
 details.past[open] summary::before{transform:rotate(90deg)}
 details.past .tix{margin-top:4px}
 .flag{font-size:13px;padding:6px 10px;border-radius:10px;background:var(--badbg);color:var(--bad)}
+.hidden{margin-top:4px;background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:4px 14px}
+.hidden summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:15px}
+.hidden ul{list-style:none;margin:0 0 8px;padding:0}
+.hidden li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.hidden li span{flex:1}
 .empty{padding:32px 16px;text-align:center;color:var(--mute);background:var(--card);border:2px dashed var(--line);border-radius:16px}
 
 /* history */
@@ -161,6 +177,13 @@ dialog label{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
   <div class="acts"><button type="button" class="danger" id="undo">Bỏ đánh dấu</button><button type="button" data-close class="pri">Đóng</button></div>
 </form></dialog>
 
+<dialog id="dStu"><form method="dialog">
+  <h2 id="hT"></h2><p class="sub" id="hP"></p>
+  <div id="hStats"></div>
+  <ul id="hList"></ul>
+  <div class="acts"><button type="button" data-close class="pri">Đóng</button></div>
+</form></dialog>
+
 <div id="note" role="status" aria-live="polite"></div>
 <script>
 {
@@ -232,6 +255,8 @@ function render(){
     if(waiting.length)h+=`<p class="sec">Đang chờ quay · ${waiting.length} em</p><div class="grid">${waiting.map(s=>card(c,s)).join('')}</div>`;
     if(rest.length)h+=`${waiting.length?'<p class="sec">Các em khác</p>':''}<div class="grid">${rest.map(s=>card(c,s)).join('')}</div>`;
   }
+  const hid=c.hidden.map(k=>({key:k,name:c.students.find(s=>s.key===k)?.name||k.replace(/#\d+$/,'')}));
+  if(hid.length)h+=`<details class="hidden"><summary>Đã ẩn ${hid.length} em khỏi trang</summary><ul>${hid.map(x=>`<li><span>${esc(x.name)}</span><button class="chip" data-unhide="${esc(x.key)}">Hiện lại</button></li>`).join('')}</ul></details>`;
   $('#list').innerHTML=h;
   renderHist(c,cs);
 }
@@ -242,7 +267,7 @@ function card(c,s){
   const done=sp.map(x=>`<button class="tk done" data-done="${esc(s.key)}" data-n="${x.n}">✓ ${esc(x.n)} · ${esc(vn(x.date))}</button>`).join('');
   return`<article class="st${i.wait?' wait':''}">
   <div class="top"><div class="num"><b>${esc(s.n)}</b><small>sticker</small></div>
-    <div class="who"><h3>${esc(s.name)}</h3><p>${i.wait?`<strong style="color:var(--red)">Có ${i.wait} lượt chờ quay</strong>`:`Còn ${PER-i.prog} sticker nữa là có lượt mới`}</p></div>
+    <div class="who"><h3><button class="nm" data-who="${esc(s.key)}" aria-label="Xem lịch sử quay của ${esc(s.name)}">${esc(s.name)}</button></h3><p>${i.wait?`<strong style="color:var(--red)">Có ${i.wait} lượt chờ quay</strong>`:`Còn ${PER-i.prog} sticker nữa là có lượt mới`}</p></div>
     ${pin?`<button class="x" data-hide="${esc(s.key)}" aria-label="Ẩn ${esc(s.name)}">Ẩn</button>`:''}</div>
   <div class="bar" role="img" aria-label="${i.prog}/10 sticker của lượt tiếp theo">${bar}</div>
   ${i.low?`<div class="flag">Sheets ghi ${esc(s.n)} sticker nhưng em đã quay ${i.used} lượt (cần ít nhất ${i.used*PER}).</div>`:''}
@@ -285,6 +310,15 @@ $('#list').onclick=e=>{
   if(d.done){const s=st(d.done),all=spinsOf(c.id,d.done),x=all.find(z=>z.n===+d.n);doneT={c:c.id,key:d.done,n:x.n,last:all.at(-1).n===x.n};
     $('#dT').textContent=s.name+' · lượt '+x.n;$('#dP').textContent='Đã quay '+(x.date?'ngày '+vn(x.date):'từ trước khi dùng sổ')+(x.prize?'. Phần thưởng: '+x.prize:'')+'.';
     $('#undo').style.display=doneT.last?'':'none';$('#dW').textContent=doneT.last?'Chỉ bỏ đánh dấu nếu thầy/cô bấm nhầm.':'Lượt này đã khoá. Chỉ bỏ được lượt gần nhất của em.';$('#dDone').showModal()}
+  if(d.who){const s=st(d.who),i=info(c.id,s),sp=spinsOf(c.id,s.key).slice().reverse();
+    $('#hT').textContent=s.name;$('#hP').textContent=c.name+' · '+(i.wait?'đang chờ '+i.wait+' lượt quay':'còn '+(PER-i.prog)+' sticker nữa là có lượt mới');
+    $('#hStats').innerHTML=`<div><b>${esc(s.n)}</b><small>sticker</small></div><div><b>${i.earned}</b><small>lượt được nhận</small></div><div><b>${i.used}</b><small>đã quay</small></div>`;
+    let w='';for(let k=i.wait;k>=1;k--)w+=`<li class="wt"><span>Lượt ${i.used+k}</span><em>chưa quay</em></li>`;
+    $('#hList').innerHTML=w+(sp.map(x=>`<li><span>Lượt ${esc(x.n)}${x.prize?' · '+esc(x.prize):''}</span><em>${x.date?esc(vnLong(x.date)):'trước khi dùng sổ'}</em></li>`).join('')||(w?'':'<li><span style="color:var(--mute)">Em chưa quay lượt nào.</span></li>'));
+    $('#dStu').showModal()}
+  if(d.unhide)needPin(async()=>{if(busy)return;busy=true;b.disabled=true;b.textContent='Đang hiện…';
+    try{await post({action:'unhide',cls:c.id,key:d.unhide});c.hidden=c.hidden.filter(k=>k!==d.unhide);render();note('Đã hiện lại '+(st(d.unhide)?.name||'')+'.');load(true)}
+    catch(err){note(/không hợp lệ/.test(err.message)?'Cần cập nhật đoạn mã Apps Script mới để dùng nút này.':err.message);b.disabled=false;b.textContent='Hiện lại'}busy=false});
   if(d.hide)needPin(async()=>{if(busy)return;const s=st(d.hide);if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Ẩn thật?';setTimeout(()=>{b.dataset.sure='';b.textContent='Ẩn'},3500);return}
     busy=true;try{await post({action:'hide',cls:c.id,key:d.hide});note('Đã ẩn '+s.name+'.');await load(true)}catch(err){note(err.message)}busy=false});
 };

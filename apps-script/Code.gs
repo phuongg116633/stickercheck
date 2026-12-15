@@ -131,6 +131,17 @@ function doPost(e) {
       tab_(HIDE_TAB, HIDE_HEAD).appendRow([c.name, key, st ? st.name : '']);
       return out_({ ok: true });
     }
+    if (body.action === 'unhide') {
+      const sh = tab_(HIDE_TAB, HIDE_HEAD), last = sh.getLastRow();
+      if (last >= 2) {
+        const v = sh.getRange(2, 1, last - 1, 2).getValues();
+        for (let i = v.length - 1; i >= 0; i--) {
+          const hc = cls_(String(v[i][0]).trim());
+          if (hc && hc.id === c.id && norm_(v[i][1]) === key) sh.deleteRow(i + 2);
+        }
+      }
+      return out_({ ok: true });
+    }
     throw new Error('Thao tác không hợp lệ.');
   } catch (err) {
     return out_({ ok: false, error: err.message });
