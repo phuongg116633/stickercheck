@@ -70,6 +70,11 @@ main{padding:12px 0 calc(40px + env(safe-area-inset-bottom))}
 #hList li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid color-mix(in srgb,var(--mute) 18%,transparent);font-size:15px}
 #hList li em{font-style:normal;color:var(--mute);text-align:right}
 #hList li.wt{color:var(--red);font-weight:600}
+#hList li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;cursor:pointer;padding:2px 0}
+#hList li button:focus-visible{outline:2px solid var(--red);border-radius:6px}
+#hList li button i{font-style:normal;font-size:12px;color:var(--red);border:1px solid currentColor;border-radius:99px;padding:2px 8px;white-space:nowrap}
+#hList li:has(button){padding:7px 2px}
+#hHint{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .who p{margin:2px 0 0;font-size:13px;color:var(--mute)}
 .x{background:none;color:var(--mute);min-height:36px;padding:0 6px;font-size:13px;font-weight:400}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
@@ -181,6 +186,7 @@ dialog label{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
   <h2 id="hT"></h2><p class="sub" id="hP"></p>
   <div id="hStats"></div>
   <ul id="hList"></ul>
+  <p id="hHint">Bấm vào một lượt để sửa ngày quay. Cần PIN.</p>
   <div class="acts"><button type="button" data-close class="pri">Đóng</button></div>
 </form></dialog>
 
@@ -289,9 +295,24 @@ function renderHist(c,cs){
     (g.d?g.l:g.l.slice(0,0)).map(s=>`<li><span>${esc(nm(s.key))}</span><em>lượt ${esc(s.n)}${s.prize?' · '+esc(s.prize):''}</em></li>`).join('')||'<li><span style="color:var(--mute)">Các lượt quay trước khi dùng sổ, không ghi ngày.</span></li>'}</ul></div>`).join('')+
     (!hd&&groups.length>histN?`<button class="chip more" id="moreHist">Xem thêm ngày cũ hơn</button>`:'');
 }
+let stuT=null;
+function openStu(c,key){const s=c.students.find(x=>x.key===key);if(!s)return;stuT={c:c.id,key};const i=info(c.id,s),sp=spinsOf(c.id,s.key).slice().reverse();
+  $('#hT').textContent=s.name;$('#hP').textContent=c.name+' · '+(i.wait?'đang chờ '+i.wait+' lượt quay':'còn '+(PER-i.prog)+' sticker nữa là có lượt mới');
+  $('#hStats').innerHTML=`<div><b>${esc(s.n)}</b><small>sticker</small></div><div><b>${i.earned}</b><small>lượt được nhận</small></div><div><b>${i.used}</b><small>đã quay</small></div>`;
+  let w='';for(let k=i.wait;k>=1;k--){const n=i.used+k;w+=k===1?`<li class="wt"><button type="button" data-hspin="${n}"><span>Lượt ${n}</span><i>🎡 Đánh dấu đã quay</i></button></li>`:`<li class="wt"><span>Lượt ${n}</span><em>chưa quay</em></li>`}
+  $('#hList').innerHTML=w+(sp.map(x=>`<li><button type="button" data-hedit="${esc(x.n)}"><span>Lượt ${esc(x.n)}${x.prize?' · '+esc(x.prize):''}</span><em>${x.date?esc(vnLong(x.date)):'Không nhớ ngày'} ✎</em></button></li>`).join('')||(w?'':'<li><span style="color:var(--mute)">Em chưa quay lượt nào.</span></li>'));
+  $('#hHint').style.display=sp.length||w?'':'none';
+  if(!$('#dStu').open)$('#dStu').showModal()}
+const openSpin=(c,s,n,x)=>{spinT={c:c.id,s,n,edit:!!x};$('#sT').textContent=s.name;
+  $('#sP').textContent=x?'Sửa ngày quay của lượt '+n:'Lượt '+n+' · mở khi đạt '+(n*PER)+' sticker';
+  if(!x)setMode('today');else if(!x.date)setMode('old');else{const v=x.date;setMode(v===today()?'today':v===yest()?'yest':'other');$('#sDate').value=v}
+  $('#sPrize').value=x?x.prize||'':'';$('#sGo').textContent=x?'✓ Lưu':'✓ Đã quay';$('#dSpin').showModal()};
+$('#hList').onclick=e=>{const b=e.target.closest('button');if(!b||!stuT)return;const c=data.classes.find(x=>x.id===stuT.c),s=c.students.find(x=>x.key===stuT.key);
+  if(b.dataset.hspin)needPin(()=>openSpin(c,s,+b.dataset.hspin));
+  if(b.dataset.hedit)needPin(()=>{const n=+b.dataset.hedit;openSpin(c,s,n,spinsOf(c.id,s.key).find(z=>z.n===n))})};
 const needPin=fn=>{if(pin)return fn();afterPin=fn;$('#pin').value='';$('#dPin').showModal()};
 const setMode=m=>{sMode=m;$('#sQuick').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===m));
-  if(m==='today')$('#sDate').value=today();if(m==='yest')$('#sDate').value=yest();$('#sDate').disabled=m==='old'};
+  if(m==='today')$('#sDate').value=today();if(m==='yest')$('#sDate').value=yest();if(m==='old')$('#sDate').value=''};
 
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cur=b.dataset.c;store.set('sticker-class'+NS,cur);histN=8;render();window.scrollTo({top:0})}};
 $('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
@@ -306,20 +327,15 @@ $('#fPin').onsubmit=async e=>{e.preventDefault();const v=$('#pin').value.trim();
   catch(err){pin=null;note(err.message)}
   g.disabled=false;g.textContent='Mở khoá'};
 $('#sQuick').onclick=e=>{const b=e.target.closest('[data-d]');if(b)setMode(b.dataset.d)};
-$('#sDate').onchange=()=>{const v=$('#sDate').value;setMode(v===today()?'today':v===yest()?'yest':'other');$('#sDate').value=v};
+$('#sDate').onchange=()=>{const v=$('#sDate').value;setMode(!v?'old':v===today()?'today':v===yest()?'yest':'other');$('#sDate').value=v};
 
 $('#list').onclick=e=>{
   const b=e.target.closest('button');if(!b||!data)return;const d=b.dataset,c=cls(),st=k=>c.students.find(s=>s.key===k);
-  if(d.spin)needPin(()=>{const s=st(d.spin);spinT={c:c.id,s,n:+d.n};$('#sT').textContent=s.name;$('#sP').textContent='Lượt '+d.n+' · mở khi đạt '+(+d.n*PER)+' sticker';setMode('today');$('#sPrize').value='';$('#dSpin').showModal()});
+  if(d.spin)needPin(()=>openSpin(c,st(d.spin),+d.n));
   if(d.done){const s=st(d.done),all=spinsOf(c.id,d.done),x=all.find(z=>z.n===+d.n);doneT={c:c.id,key:d.done,n:x.n,last:all.at(-1).n===x.n};
     $('#dT').textContent=s.name+' · lượt '+x.n;$('#dP').textContent='Đã quay '+(x.date?'ngày '+vn(x.date):'từ trước khi dùng sổ')+(x.prize?'. Phần thưởng: '+x.prize:'')+'.';
     $('#undo').style.display=doneT.last?'':'none';$('#dW').textContent=doneT.last?'Chỉ bỏ đánh dấu nếu thầy/cô bấm nhầm.':'Lượt này đã khoá. Chỉ bỏ được lượt gần nhất của em.';$('#dDone').showModal()}
-  if(d.who){const s=st(d.who),i=info(c.id,s),sp=spinsOf(c.id,s.key).slice().reverse();
-    $('#hT').textContent=s.name;$('#hP').textContent=c.name+' · '+(i.wait?'đang chờ '+i.wait+' lượt quay':'còn '+(PER-i.prog)+' sticker nữa là có lượt mới');
-    $('#hStats').innerHTML=`<div><b>${esc(s.n)}</b><small>sticker</small></div><div><b>${i.earned}</b><small>lượt được nhận</small></div><div><b>${i.used}</b><small>đã quay</small></div>`;
-    let w='';for(let k=i.wait;k>=1;k--)w+=`<li class="wt"><span>Lượt ${i.used+k}</span><em>chưa quay</em></li>`;
-    $('#hList').innerHTML=w+(sp.map(x=>`<li><span>Lượt ${esc(x.n)}${x.prize?' · '+esc(x.prize):''}</span><em>${x.date?esc(vnLong(x.date)):'trước khi dùng sổ'}</em></li>`).join('')||(w?'':'<li><span style="color:var(--mute)">Em chưa quay lượt nào.</span></li>'));
-    $('#dStu').showModal()}
+  if(d.who)openStu(c,d.who);
   if(d.unhide)needPin(async()=>{if(busy)return;busy=true;b.disabled=true;b.textContent='Đang hiện…';
     try{await post({action:'unhide',cls:c.id,key:d.unhide});c.hidden=c.hidden.filter(k=>k!==d.unhide);render();note('Đã hiện lại '+(st(d.unhide)?.name||'')+'.');load(true)}
     catch(err){note(/không hợp lệ/.test(err.message)?'Cần cập nhật đoạn mã Apps Script mới để dùng nút này.':err.message);b.disabled=false;b.textContent='Hiện lại'}busy=false});
@@ -328,10 +344,14 @@ $('#list').onclick=e=>{
 };
 $('#fSpin').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const{c,s,n}=spinT;const date=sMode==='old'?'':($('#sDate').value||today());const prize=$('#sPrize').value.trim();
   const g=$('#sGo');g.disabled=true;g.textContent='Đang lưu…';
-  try{await post({action:'spin',cls:c,key:s.key,n,date,prize});$('#dSpin').close();
-    data.spins.push({cls:c,key:s.key,n,date,prize,at:new Date().toISOString()});render();note('✓ '+s.name+' đã quay lượt '+n+'.');load(true)}
-  catch(err){note(err.message)}
-  g.disabled=false;g.textContent='✓ Đã quay';busy=false};
+  const ed=spinT.edit;
+  try{await post({action:ed?'edit':'spin',cls:c,key:s.key,n,date,prize});$('#dSpin').close();
+    if(ed){const x=data.spins.find(z=>z.cls===c&&z.key===s.key&&z.n===n);if(x){x.date=date;x.prize=prize}}
+    else data.spins.push({cls:c,key:s.key,n,date,prize,at:new Date().toISOString()});
+    render();if($('#dStu').open&&stuT&&stuT.key===s.key)openStu(data.classes.find(z=>z.id===c),s.key);
+    note(ed?'✓ Đã sửa lượt '+n+' của '+s.name+'.':'✓ '+s.name+' đã quay lượt '+n+'.');load(true)}
+  catch(err){note(/không hợp lệ/.test(err.message)?'Cần cập nhật đoạn mã Apps Script mới để sửa ngày.':err.message)}
+  g.disabled=false;g.textContent=ed?'✓ Lưu':'✓ Đã quay';busy=false};
 $('#undo').onclick=()=>needPin(async()=>{if(busy)return;busy=true;const t=doneT,u=$('#undo');u.disabled=true;u.textContent='Đang bỏ…';
   try{await post({action:'unspin',cls:t.c,key:t.key,n:t.n});$('#dDone').close();data.spins=data.spins.filter(s=>!(s.cls===t.c&&s.key===t.key&&s.n===t.n));render();note('Đã bỏ đánh dấu.');load(true)}
   catch(err){note(err.message)}

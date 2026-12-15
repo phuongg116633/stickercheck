@@ -132,6 +132,14 @@ function doPost(e) {
         String(body.prize || '').slice(0, 200), new Date().toISOString()]);
       return out_({ ok: true });
     }
+    if (body.action === 'edit') {
+      const x = mine.find(m => m.n === Number(body.n));
+      if (!x) throw new Error('Không tìm thấy lượt này. Tải lại trang.');
+      const d = String(body.date || '');
+      tab_(SPIN_TAB, SPIN_HEAD).getRange(x.row, 5, 1, 2)
+        .setValues([[/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : 'trước đây', String(body.prize || '').slice(0, 200)]]);
+      return out_({ ok: true });
+    }
     if (body.action === 'unspin') {
       const last = mine[mine.length - 1];
       if (!last || last.n !== Number(body.n)) throw new Error('Chỉ bỏ đánh dấu được lượt gần nhất của em này.');
