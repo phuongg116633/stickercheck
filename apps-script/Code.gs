@@ -1,7 +1,6 @@
 /**
  * Sổ sticker và quay thưởng: API đọc/ghi cho trang web.
  * Dán vào file Google Sheets "Danh sách lớp" (Tiện ích mở rộng → Apps Script).
- * Mã PIN đặt ở Cài đặt dự án → Thuộc tính tập lệnh, tên thuộc tính: PIN.
  * Trang web chỉ nhận tên học sinh (cột D), số sticker (cột E) và lượt quay.
  */
 const CLASSES = [
@@ -85,25 +84,11 @@ function doGet() {
   }
 }
 
-function checkPin_(pin) {
-  const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('fails') || 0);
-  if (fails >= 5) throw new Error('Nhập sai PIN quá 5 lần. Thử lại sau 10 phút.');
-  const real = PropertiesService.getScriptProperties().getProperty('PIN');
-  if (!real) throw new Error('Chưa đặt mã PIN trong Apps Script (Cài đặt dự án → Thuộc tính tập lệnh → PIN).');
-  if (String(pin || '') !== String(real)) {
-    cache.put('fails', String(fails + 1), 600);
-    throw new Error('Sai mã PIN.');
-  }
-}
-
 function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (_) { return out_({ ok: false, error: 'Yêu cầu không hợp lệ.' }); }
   const lock = LockService.getScriptLock();
   try {
-    checkPin_(body.pin);
-    if (body.action === 'checkpin') return out_({ ok: true });
     lock.waitLock(20000);
     const c = cls_(body.cls);
     if (!c) throw new Error('Không tìm thấy lớp.');

@@ -73,7 +73,6 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.st{transition:box-shadow .2s}}
 </style>
-<style>.lockbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.lockbar span{flex:1;color:var(--mute);font-size:15px}.on{background:var(--okbg);color:var(--ok)}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -85,7 +84,6 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-
 </div></header>
 <main class="wrap">
   <div class="sync" id="sync"></div>
-  <div class="lockbar"><span id="lockTxt"></span><button class="chip" id="lockBtn"></button></div>
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="q" type="search" placeholder="Tìm học sinh…" aria-label="Tìm học sinh">
@@ -98,12 +96,6 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-
     <div class="scroll" id="hist"></div>
   </section>
 </main>
-
-<dialog id="dPin"><form id="fPin">
-  <h2>Nhập mã PIN</h2><p style="margin:0;color:var(--mute)">Chỉ thầy/cô có mã PIN mới đánh dấu được lượt quay.</p>
-  <label for="pin">Mã PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
-  <div class="acts"><button type="button" data-close>Huỷ</button><button class="pri" type="submit">Mở khoá</button></div>
-</form></dialog>
 
 <dialog id="dSpin"><form id="fSpin">
   <h2 id="sT"></h2><p id="sP" style="margin:0;color:var(--mute)"></p>
@@ -131,8 +123,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const vn=s=>{if(!s)return'trước đây';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
-let data=null,cur=store.get('sticker-class'),onlyWait=false,q='',hd='',pin=store.get('sticker-pin'),busy=false,lastErr='';
-let spinT=null,doneT=null,afterPin=null;
+let data=null,cur=store.get('sticker-class'),onlyWait=false,q='',hd='',busy=false,lastErr='';
+let spinT=null,doneT=null;
 
 const note=t=>{const n=$('#note');n.textContent=t;n.style.display='block';clearTimeout(note.t);note.t=setTimeout(()=>n.style.display='none',3000)};
 const banner=t=>{const b=$('#banner');b.textContent=t||'';b.style.display=t?'block':'none'};
@@ -155,19 +147,13 @@ async function load(quiet){
     banner(data?'':lastErr);render()}
 }
 async function post(body){
-  const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,pin})});
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(body)});
   const j=await r.json();
-  if(!j.ok){if(/PIN/.test(j.error||'')){pin=null;store.set('sticker-pin',null);renderLock()}throw new Error(j.error||'Lỗi không rõ')}
+  if(!j.ok)throw new Error(j.error||'Lỗi không rõ');
   return j;
 }
 
-function renderLock(){
-  $('#lockTxt').textContent=pin?'Đã mở khoá trên máy này: có thể đánh dấu lượt quay.':'Chế độ xem. Muốn đánh dấu lượt quay thì mở khoá bằng mã PIN.';
-  $('#lockBtn').textContent=pin?'Khoá lại':'Mở khoá bằng PIN';
-  $('#lockBtn').className='chip'+(pin?' on':'');
-}
 function render(){
-  renderLock();
   if(!data){$('#grid').innerHTML='<div class="empty">Đang tải danh sách lớp…</div>';return}
   if(!cls())cur=data.classes[0]?.id;
   $('#tabs').innerHTML=data.classes.map(c=>{const ss=visible(c),wt=ss.reduce((a,s)=>a+info(c.id,s).wait,0);
@@ -189,14 +175,15 @@ function card(c,s){
   let tix=sp.map(x=>`<button class="tk done" data-done="${esc(s.key)}" data-n="${x.n}">✓ Lượt ${esc(x.n)} · ${esc(vn(x.date))}</button>`).join('');
   for(let k=0;k<i.wait;k++){const n=i.used+k+1;tix+=`<button class="tk go" data-spin="${esc(s.key)}" data-n="${n}">Lượt ${n}: chưa quay</button>`}
   return`<article class="st${i.wait?' wait':''}">
-  <div class="top"><h3>${esc(s.name)}</h3>${pin?`<button class="x" data-hide="${esc(s.key)}" aria-label="Ẩn ${esc(s.name)}">Ẩn</button>`:''}</div>
+  <div class="top"><h3>${esc(s.name)}</h3><button class="x" data-hide="${esc(s.key)}" aria-label="Ẩn ${esc(s.name)}">Ẩn</button></div>
   <div class="cnt"><b>${esc(s.n)}</b><span>sticker · còn ${PER-i.prog} nữa là có lượt mới</span></div>
   <div class="dots" aria-label="${i.prog}/10 sticker của lượt tiếp theo">${dots}</div>
   ${i.low?`<div class="flag red">Sheets ghi ${esc(s.n)} sticker nhưng em đã quay ${i.used} lượt (cần ít nhất ${i.used*PER}). Kiểm tra lại số trên Sheets.</div>`:''}
   ${tix?`<div class="tix">${tix}</div>`:''}
   </article>`;
 }
-const needPin=fn=>{if(pin)return fn();afterPin=fn;$('#pin').value='';$('#dPin').showModal()};
+const needPin=fn=>fn();
+let hideOk=null;const confirmHide=n=>{if(hideOk===n){hideOk=null;return true}hideOk=n;note('Bấm “Ẩn” lần nữa để ẩn '+n+' khỏi trang.');setTimeout(()=>{if(hideOk===n)hideOk=null},4000);return false};
 
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cur=b.dataset.c;store.set('sticker-class',cur);render()}};
 $('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
@@ -204,18 +191,13 @@ $('#fWait').onclick=e=>{onlyWait=!onlyWait;e.target.setAttribute('aria-pressed',
 $('#hd').onchange=e=>{hd=e.target.value;render()};
 $('#hdClear').onclick=()=>{hd='';$('#hd').value='';render()};
 $('#sync').onclick=e=>{if(e.target.id==='syncNow'){e.target.textContent='Đang cập nhật…';load(true)}};
-$('#lockBtn').onclick=()=>{if(pin){pin=null;store.set('sticker-pin',null);render();note('Đã khoá lại.')}else needPin(()=>{})};
-$('#fPin').onsubmit=async e=>{e.preventDefault();const v=$('#pin').value.trim();if(!v)return;
-  pin=v;try{await post({action:'checkpin'});store.set('sticker-pin',v);$('#dPin').close();note('Đã mở khoá.');render();const f=afterPin;afterPin=null;if(f)f()}
-  catch(err){pin=null;note(err.message)}};
-
 $('#grid').onclick=e=>{
   const b=e.target.closest('button');if(!b||!data)return;const d=b.dataset,c=cls(),st=k=>c.students.find(s=>s.key===k);
   if(d.spin)needPin(()=>{const s=st(d.spin);spinT={c:c.id,s,n:+d.n};$('#sT').textContent=s.name+' · Lượt '+d.n;$('#sP').textContent='Lượt này mở khi em đạt '+(+d.n*PER)+' sticker.';$('#sDate').value=today();$('#sOld').checked=false;$('#sPrize').value='';$('#dSpin').showModal()});
   if(d.done){const s=st(d.done),x=spinsOf(c.id,d.done).find(z=>z.n===+d.n);doneT={c:c.id,key:d.done,n:x.n,last:spinsOf(c.id,d.done).at(-1).n===x.n};
     $('#dT').textContent=s.name+' · Lượt '+x.n;$('#dP').textContent='Đã quay '+(x.date?'ngày '+vn(x.date):'từ trước khi dùng sổ')+(x.prize?'. Phần thưởng: '+x.prize:'')+'.';
     $('#undo').style.display=doneT.last?'':'none';$('#dW').textContent=doneT.last?'Lượt này đã được dùng. Chỉ bỏ đánh dấu nếu thầy/cô bấm nhầm.':'Lượt này đã được dùng và bị khoá.';$('#dDone').showModal()}
-  if(d.hide)needPin(async()=>{if(busy)return;busy=true;try{await post({action:'hide',cls:c.id,key:d.hide});note('Đã ẩn '+st(d.hide).name+'.');await load(true)}catch(err){note(err.message)}busy=false});
+  if(d.hide)needPin(async()=>{if(busy)return;if(!confirmHide(st(d.hide).name))return;busy=true;try{await post({action:'hide',cls:c.id,key:d.hide});note('Đã ẩn '+st(d.hide).name+'.');await load(true)}catch(err){note(err.message)}busy=false});
 };
 $('#fSpin').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const{c,s,n}=spinT;const date=$('#sOld').checked?'':($('#sDate').value||today());
   $('#sGo').disabled=true;$('#sGo').textContent='Đang lưu…';

@@ -4,7 +4,7 @@ Trang theo dõi sticker và lượt quay thưởng cho 3 lớp (Lớp 2, Lớp 3
 
 - Cứ 10 sticker là được 1 lượt quay.
 - Lượt đã quay được đánh dấu kèm ngày và bị khoá, không dùng lại được.
-- Muốn đánh dấu hoặc bỏ đánh dấu một lượt phải nhập mã PIN. Ai không có PIN thì chỉ xem được.
+- Trang chặn đánh dấu trùng một lượt, và chặn đánh dấu khi em chưa đủ sticker. Chỉ bỏ đánh dấu được lượt gần nhất của mỗi em.
 
 ## Dữ liệu nằm ở đâu
 
@@ -22,11 +22,10 @@ Repo này không chứa dữ liệu nào. Trang lấy dữ liệu qua `apps-scri
 
 1. Mở file Sheets, vào **Tiện ích mở rộng → Apps Script**.
 2. Xoá hết nội dung có sẵn, dán toàn bộ `apps-script/Code.gs` vào, rồi bấm Lưu.
-3. Vào **Cài đặt dự án** (biểu tượng bánh răng), kéo xuống **Thuộc tính tập lệnh**, bấm **Thêm thuộc tính**: tên là `PIN`, giá trị là mã PIN muốn dùng. Bấm Lưu.
-4. Bấm **Triển khai → Tùy chọn triển khai mới**, loại **Ứng dụng web**:
+3. Bấm **Triển khai → Tùy chọn triển khai mới**, loại **Ứng dụng web**:
    - Thực thi dưới dạng: **Tôi**
    - Người có quyền truy cập: **Bất kỳ ai**
-5. Bấm **Triển khai**, cấp quyền khi được hỏi, rồi chép link kết thúc bằng `/exec`.
-6. Dán link đó vào `index.html`, thay cho `__API_URL__`.
+4. Bấm **Triển khai**, cấp quyền khi được hỏi, rồi chép link kết thúc bằng `/exec`.
+5. Dán link đó vào `index.html`, thay cho `__API_URL__`.
 
 Khi sửa `Code.gs` sau này, vào **Triển khai → Quản lý triển khai → Sửa**, rồi chọn phiên bản mới để giữ nguyên link cũ.
